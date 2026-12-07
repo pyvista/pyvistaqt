@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.114
+    rev: v1.2.0
     hooks:
       - id: ty
         # ty runs in an isolated environment, so the project's runtime deps
@@ -36,7 +36,7 @@ repos:
       - id: check-github-workflows
 
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.1
+    rev: v3.10.2
     hooks:
       - id: prettier
         types_or: [yaml, markdown, html, css, scss, javascript, json]
