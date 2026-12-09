@@ -464,15 +464,23 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
             self._set_symbol_loader(tmp)
             tmp.OpenGLInitContext()
             return  # the fallback context is already current
-        self._fallback[0].makeCurrent(self._fallback[1])
+        try:
+            self._fallback[0].makeCurrent(self._fallback[1])
+        except RuntimeError:
+            # The binding deleted the context or surface: both are
+            # Python-owned and parentless, and PySide deletes such objects at
+            # interpreter exit, possibly before the window whose deletion
+            # drives Finalize here (gh-881). Nothing GL-side refers to them.
+            self._drop_fallback_context()
 
     def _drop_fallback_context(self):
         self._fallback_allowed = False
         if self._fallback is not None:
             ctx, _surface = self._fallback
-            if QOpenGLContext.currentContext() is ctx:
-                ctx.doneCurrent()
             self._fallback = None
+            with contextlib.suppress(RuntimeError):  # already deleted (gh-881)
+                if QOpenGLContext.currentContext() is ctx:
+                    ctx.doneCurrent()
 
     def _forget_context(self):
         """
