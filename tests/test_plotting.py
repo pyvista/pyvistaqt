@@ -303,6 +303,52 @@ def test_report_capabilities_unrealized(qtbot) -> None:
     plotter.close()
 
 
+def _delete_qt_object(obj) -> None:
+    """Delete the C++ object behind a Python-owned wrapper, as the binding can."""
+    if API_NAME.startswith("PySide"):
+        shiboken = pytest.importorskip(API_NAME.replace("PySide", "shiboken"))
+        shiboken.delete(obj)
+    else:
+        sip = pytest.importorskip(f"{API_NAME}.sip")
+        sip.delete(obj)
+
+
+@pytest.mark.parametrize("which", ["context", "surface"])
+def test_close_after_fallback_deleted(qtbot, qapp, capsys, which) -> None:
+    """
+    Closing must not use a fallback context the binding already deleted (gh-881).
+
+    Re-adding axes on a never-shown interactor makes VTK call MakeCurrent,
+    which creates the offscreen fallback context. Both it and its surface are
+    parentless Python-owned objects, and PySide deletes those at interpreter
+    exit, in no particular order relative to the parent window whose
+    deletion then closes the interactor.
+    """
+    if _no_gl():
+        pytest.skip("Qt did not provide a GL context (macOS software GL)")
+    window = QMainWindow()
+    qtbot.addWidget(window)
+    plotter = QtInteractor(window)
+    plotter.add_axes()
+    plotter.add_axes()
+    fallback = plotter.interactor._fallback  # noqa: SLF001
+    assert fallback is not None, "add_axes no longer creates the fallback context"
+    if QOpenGLContext.currentContext() is fallback[0]:
+        fallback[0].doneCurrent()
+    _delete_qt_object(fallback[0 if which == "context" else 1])
+    del fallback
+    capsys.readouterr()  # drop anything printed during setup
+
+    window.close()
+    plotter.close()
+    qapp.processEvents()
+
+    err = capsys.readouterr().err
+    assert "already deleted" not in err, err
+    assert "Traceback" not in err, err
+    assert plotter.interactor._fallback is None  # noqa: SLF001
+
+
 def test_screenshot_unrealized(qtbot) -> None:
     """
     ``image`` must render at the requested size on a never-shown plotter.
