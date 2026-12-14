@@ -186,6 +186,23 @@ else:
         # QtBindingMissingModuleError (an ImportError) for QtOpenGLWidgets.
         from qtpy.QtWidgets import QOpenGLWidget
 
+# The VTK commit (https://gitlab.kitware.com/vtk/vtk) whose versions of the
+# files below this translation reflects. .github/scripts/check_vtk_upstream.py
+# parses both assignments without importing this module (keep them literal)
+# and a weekly workflow opens an issue when VTK's master has commits to these
+# files that are not ancestors of this commit. To resolve it, port the changes,
+# set this to the newest VTK master commit whose changes are now reflected
+# here, and close the issue.
+_VTK_UPSTREAM_COMMIT = "34dd93d3d19a6e4949701b536dd6d6de0f87c3bc"
+_VTK_UPSTREAM_FILES = (
+    "GUISupport/Qt/QVTKOpenGLNativeWidget.h",
+    "GUISupport/Qt/QVTKOpenGLNativeWidget.cxx",
+    "GUISupport/Qt/QVTKRenderWindowAdapter.h",
+    "GUISupport/Qt/QVTKRenderWindowAdapter.cxx",
+    # cursor map, input events and keysym tables
+    "Wrapping/Python/vtkmodules/qt/QVTKRenderWindowInteractor.py",
+)
+
 # OpenGL enums (PyOpenGL is not a dependency).
 GL_READ_FRAMEBUFFER = 0x8CA8
 GL_DRAW_FRAMEBUFFER = 0x8CA9
