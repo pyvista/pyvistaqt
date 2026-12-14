@@ -1,0 +1,45 @@
+name: VTK upstream check
+
+# pyvistaqt/rwi.py translates VTK's Qt widget sources and records the VTK
+# commit it is based on. Open (or update) an issue when VTK's master has
+# commits to those files that the recorded commit does not contain.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # At 06:00 every Monday
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Print the issue instead of opening or updating it"
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  check:
+    name: "Check VTK upstream"
+    # Scheduled runs only in the main repo; manual runs anywhere.
+    if: github.event_name != 'schedule' || github.repository == 'pyvista/pyvistaqt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Check for upstream changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run }} # empty on schedule
+          PYTHONUNBUFFERED: "1"
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          python .github/scripts/check_vtk_upstream.py "${args[@]}"
