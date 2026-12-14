@@ -18,8 +18,8 @@ permissions:
 
 jobs:
   package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-slim # pure-Python build and twine check
+    timeout-minutes: 15 # the ubuntu-slim maximum
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,6 +47,8 @@ jobs:
   # PyPI on release
   pypi:
     needs: package
+    # Not ubuntu-slim: gh-action-pypi-publish runs a Docker container, which
+    # the containerized ubuntu-slim runner cannot start.
     runs-on: ubuntu-latest
     if: github.event_name == 'release'
     environment:

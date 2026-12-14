@@ -20,8 +20,8 @@ jobs:
     name: "Check VTK upstream"
     # Scheduled runs only in the main repo; manual runs anywhere.
     if: github.event_name != 'schedule' || github.repository == 'pyvista/pyvistaqt'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-slim # API calls from a stdlib-only script
+    timeout-minutes: 15 # the ubuntu-slim maximum
     permissions:
       contents: read
       issues: write

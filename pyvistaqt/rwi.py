@@ -193,7 +193,7 @@ else:
 # files that are not ancestors of this commit. To resolve it, port the changes,
 # set this to the newest VTK master commit whose changes are now reflected
 # here, and close the issue.
-_VTK_UPSTREAM_COMMIT = "34dd93d3d19a6e4949701b536dd6d6de0f87c3bc"
+_VTK_UPSTREAM_COMMIT = "42ced431d31e759194ad60dd9cfe0fd459a76674"
 _VTK_UPSTREAM_FILES = (
     "GUISupport/Qt/QVTKOpenGLNativeWidget.h",
     "GUISupport/Qt/QVTKOpenGLNativeWidget.cxx",
@@ -327,6 +327,10 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
         8: Qt.CursorShape.SizeAllCursor,  # VTK_CURSOR_SIZEALL
         9: Qt.CursorShape.PointingHandCursor,  # VTK_CURSOR_HAND
         10: Qt.CursorShape.CrossCursor,  # VTK_CURSOR_CROSSHAIR
+        12: Qt.CursorShape.IBeamCursor,  # VTK_CURSOR_IBEAM
+        13: Qt.CursorShape.WaitCursor,  # VTK_CURSOR_WAIT
+        14: Qt.CursorShape.BusyCursor,  # VTK_CURSOR_PROGRESS
+        15: Qt.CursorShape.ForbiddenCursor,  # VTK_CURSOR_NOTALLOWED
     }
 
     def __init__(self, parent=None, **kw):
@@ -1099,7 +1103,7 @@ _KEYSYMS = {
     Qt.Key.Key_Backspace: "BackSpace",
     Qt.Key.Key_Tab: "Tab",
     Qt.Key.Key_Backtab: "Tab",
-    # Qt.Key.Key_Clear : 'Clear',
+    Qt.Key.Key_Clear: "Clear",
     Qt.Key.Key_Return: "Return",
     Qt.Key.Key_Enter: "Return",
     Qt.Key.Key_Shift: "Shift_L",
@@ -1109,14 +1113,16 @@ _KEYSYMS = {
     Qt.Key.Key_CapsLock: "Caps_Lock",
     Qt.Key.Key_Escape: "Escape",
     Qt.Key.Key_Space: "space",
-    # Qt.Key.Key_Prior : 'Prior',
-    # Qt.Key.Key_Next : 'Next',
+    Qt.Key.Key_PageUp: "Prior",
+    Qt.Key.Key_PageDown: "Next",
     Qt.Key.Key_End: "End",
     Qt.Key.Key_Home: "Home",
     Qt.Key.Key_Left: "Left",
     Qt.Key.Key_Up: "Up",
     Qt.Key.Key_Right: "Right",
     Qt.Key.Key_Down: "Down",
+    Qt.Key.Key_Select: "Select",
+    Qt.Key.Key_Execute: "Execute",
     Qt.Key.Key_SysReq: "Snapshot",
     Qt.Key.Key_Insert: "Insert",
     Qt.Key.Key_Delete: "Delete",
@@ -1159,6 +1165,7 @@ _KEYSYMS = {
     Qt.Key.Key_Z: "z",
     Qt.Key.Key_Asterisk: "asterisk",
     Qt.Key.Key_Plus: "plus",
+    Qt.Key.Key_Bar: "bar",
     Qt.Key.Key_Minus: "minus",
     Qt.Key.Key_Period: "period",
     Qt.Key.Key_Slash: "slash",

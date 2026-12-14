@@ -9,7 +9,7 @@ on:
       - "main"
 jobs:
   autoupdate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim # a JavaScript action making API calls
     # Only run on the main repository, not on forks
     if: github.repository == 'pyvista/pyvistaqt'
     steps:
