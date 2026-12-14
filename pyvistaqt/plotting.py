@@ -195,9 +195,19 @@ class QtInteractor(QVTKRenderWindowInteractor, BasePlotter):
         If True, enable polygon smoothing
 
     auto_update :
-        Number of updates per second.  Useful for automatically
-        updating the render window when actors are change without
-        being automatically ``Modified``.
+        Number of times per second to re-render the scene on a timer,
+        whether or not anything changed. ``True`` means once per second.
+        Defaults to ``False`` (off): the scene re-renders when you call
+        PyVista methods such as ``add_mesh``, interact with the mouse, or
+        call ``render()``. Turn it on only if you change data in place
+        (for example ``mesh.points[:] = ...``) and do not want to call
+        ``render()`` yourself. Each timed render redraws the whole scene,
+        so the cost grows with window size and scene complexity, and with
+        software OpenGL (such as Mesa llvmpipe) it can use several CPU
+        cores while the window sits idle.
+
+        .. versionchanged:: 0.15
+           The default changed from ``5.0`` to ``False``.
 
     wflags : optional
         Qt window flags passed to the underlying ``QOpenGLWidget``.
@@ -222,7 +232,7 @@ class QtInteractor(QVTKRenderWindowInteractor, BasePlotter):
         line_smoothing: bool = False,  # noqa: FBT001, FBT002
         point_smoothing: bool = False,  # noqa: FBT001, FBT002
         polygon_smoothing: bool = False,  # noqa: FBT001, FBT002
-        auto_update: float | bool = 5.0,  # noqa: FBT001
+        auto_update: float | bool = False,  # noqa: FBT001, FBT002
         **kwargs: Any,  # noqa: ANN401
     ) -> None:
         """Initialize Qt interactor."""
@@ -587,11 +597,15 @@ class BackgroundPlotter(QtInteractor):
         If True, enable polygon smoothing
 
     auto_update : float, bool, optional
-        Number of updates per second.  Useful for automatically
-        updating the render window when actors are change without
-        being automatically ``Modified``.  If set to ``True``, the
-        window updates once per second; ``False`` or ``0`` disables
-        automatic updates.
+        Number of times per second to re-render the scene on a timer,
+        whether or not anything changed. Defaults to ``5.0``, so data
+        changed in place (for example ``mesh.points[:] = ...``) shows up
+        without calling ``render()``. ``True`` means once per second;
+        ``False`` or ``0`` turns the timer off. Each timed render redraws
+        the whole scene, so with large windows, complex scenes, or
+        software OpenGL (such as Mesa llvmpipe) the idle CPU cost can be
+        high. Pass ``auto_update=False`` and call ``render()`` after your
+        changes to avoid it.
 
     app_window_class : None, class, optional
         A subclass of MainWindow to use when creating the app window.
@@ -619,6 +633,7 @@ class BackgroundPlotter(QtInteractor):
         editor: bool = True,  # noqa: FBT001, FBT002
         update_app_icon: bool | None = None,  # noqa: FBT001
         app_window_class: type[MainWindow] | None = None,
+        auto_update: float | bool = 5.0,  # noqa: FBT001
         **kwargs: Any,  # noqa: ANN401
     ) -> None:
         """Initialize the qt plotter."""
@@ -681,7 +696,7 @@ class BackgroundPlotter(QtInteractor):
         self.frame.setFrameStyle(QFrame.Shape.NoFrame)
         vlayout = QVBoxLayout()
         LOG.debug("BackgroundPlotter init super")
-        super().__init__(parent=self.frame, off_screen=off_screen, **kwargs)
+        super().__init__(parent=self.frame, off_screen=off_screen, auto_update=auto_update, **kwargs)
         assert not self._closed  # noqa: S101
         vlayout.addWidget(self)
         self.frame.setLayout(vlayout)
