@@ -14,7 +14,8 @@ permissions:
 jobs:
   autofix:
     name: "prek pre-commit"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim # linters only
+    timeout-minutes: 15 # the ubuntu-slim maximum
     defaults:
       run:
         shell: bash -el {0}

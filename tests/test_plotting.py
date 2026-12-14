@@ -22,6 +22,7 @@ from pyvista.plotting import Renderer
 from pyvista.plotting.utilities.gl_checks import check_depth_peeling
 from qtpy import API_NAME
 from qtpy import QtCore
+from qtpy.QtCore import QEvent
 from qtpy.QtCore import QMimeData
 from qtpy.QtCore import QPoint
 from qtpy.QtCore import QPointF
@@ -29,6 +30,7 @@ from qtpy.QtCore import Qt
 from qtpy.QtCore import QUrl
 from qtpy.QtGui import QDragEnterEvent
 from qtpy.QtGui import QDropEvent
+from qtpy.QtGui import QKeyEvent
 from qtpy.QtGui import QOpenGLContext
 from qtpy.QtWidgets import QAction
 from qtpy.QtWidgets import QCheckBox
@@ -443,6 +445,68 @@ def test_close_removes_vtk_observers(qtbot) -> None:
     plotter.close()
     for event in ("WindowMakeCurrentEvent", "WindowIsCurrentEvent", "WindowFrameEvent"):
         assert not render_window.HasObserver(event), event
+
+
+@pytest.mark.parametrize(
+    ("vtk_cursor", "shape"),
+    [
+        (0, "ArrowCursor"),  # VTK_CURSOR_DEFAULT
+        (1, "ArrowCursor"),  # VTK_CURSOR_ARROW
+        (2, "SizeBDiagCursor"),  # VTK_CURSOR_SIZENE
+        (3, "SizeFDiagCursor"),  # VTK_CURSOR_SIZENWSE
+        (4, "SizeBDiagCursor"),  # VTK_CURSOR_SIZESW
+        (5, "SizeFDiagCursor"),  # VTK_CURSOR_SIZESE
+        (6, "SizeVerCursor"),  # VTK_CURSOR_SIZENS
+        (7, "SizeHorCursor"),  # VTK_CURSOR_SIZEWE
+        (8, "SizeAllCursor"),  # VTK_CURSOR_SIZEALL
+        (9, "PointingHandCursor"),  # VTK_CURSOR_HAND
+        (10, "CrossCursor"),  # VTK_CURSOR_CROSSHAIR
+        (11, "ArrowCursor"),  # VTK_CURSOR_CUSTOM (not mapped)
+        # added in VTK 0d041db6 (VTK_CURSOR_* 12-15); older VTKs store the int all the same
+        (12, "IBeamCursor"),  # VTK_CURSOR_IBEAM
+        (13, "WaitCursor"),  # VTK_CURSOR_WAIT
+        (14, "BusyCursor"),  # VTK_CURSOR_PROGRESS
+        (15, "ForbiddenCursor"),  # VTK_CURSOR_NOTALLOWED
+    ],
+)
+def test_cursor_map(qtbot, vtk_cursor, shape) -> None:
+    """VTK cursors set on the render window become the matching Qt cursor."""
+    plotter = QtInteractor(off_screen=True)
+    qtbot.addWidget(plotter)
+    expected = getattr(Qt.CursorShape, shape)
+    # VTK fires CursorChangedEvent only on a change, so first move away from vtk_cursor.
+    other = 10 if vtk_cursor == 9 else 9
+    plotter.render_window.SetCurrentCursor(other)
+    qtbot.waitUntil(lambda: plotter.cursor().shape() == plotter._CURSOR_MAP[other])  # noqa: SLF001
+    # Start from a Qt cursor that differs, so the CursorChangedEvent path is seen to act.
+    plotter.setCursor(Qt.CursorShape.BlankCursor)
+    plotter.render_window.SetCurrentCursor(vtk_cursor)
+    qtbot.waitUntil(lambda: plotter.cursor().shape() == expected)
+    plotter.close()
+
+
+@pytest.mark.parametrize(
+    ("key", "key_sym"),
+    [
+        ("Key_PageUp", "Prior"),
+        ("Key_PageDown", "Next"),
+        ("Key_Clear", "Clear"),
+        ("Key_Select", "Select"),
+        ("Key_Execute", "Execute"),
+        ("Key_Bar", "bar"),
+        ("Key_Home", "Home"),
+        ("Key_F1", "F1"),
+    ],
+)
+def test_key_sym(qtbot, key, key_sym) -> None:
+    """Qt keys without text map to VTK keysyms."""
+    plotter = QtInteractor(off_screen=True)
+    qtbot.addWidget(plotter)
+    event = QKeyEvent(QEvent.Type.KeyPress, getattr(Qt.Key, key), Qt.KeyboardModifier.NoModifier)
+    assert event.text() == ""
+    plotter.keyPressEvent(event)
+    assert plotter._Iren.GetKeySym() == key_sym  # noqa: SLF001
+    plotter.close()
 
 
 def test_lazy_plotter_component(qtbot, monkeypatch) -> None:
