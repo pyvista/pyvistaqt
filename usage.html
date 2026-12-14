@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Usage &#8212; PyVistaQt 0.15.0.dev7+g91e826ca4 documentation</title>
+    <title>Usage &#8212; PyVistaQt 0.15.0.dev8+g0fbe2a3cc documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=2647cb7d"></script>
+    <script src="_static/documentation_options.js?v=2178ad8e"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -53,7 +53,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.15.0.dev7+g91e826ca4" />
+  <meta name="docsearch:version" content="0.15.0.dev8+g0fbe2a3cc" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -162,8 +162,8 @@
       
     
     
-    <img src="_static/pyvista_logo.png" class="logo__image only-light" alt="PyVistaQt 0.15.0.dev7+g91e826ca4 documentation - Home"/>
-    <img src="_static/pyvista_logo.png" class="logo__image only-dark pst-js-only" alt="PyVistaQt 0.15.0.dev7+g91e826ca4 documentation - Home"/>
+    <img src="_static/pyvista_logo.png" class="logo__image only-light" alt="PyVistaQt 0.15.0.dev8+g0fbe2a3cc documentation - Home"/>
+    <img src="_static/pyvista_logo.png" class="logo__image only-dark pst-js-only" alt="PyVistaQt 0.15.0.dev8+g0fbe2a3cc documentation - Home"/>
   
   
 </a></div>
@@ -632,6 +632,35 @@ sphere to an empty plotting window.</p>
 </figcaption>
 </figure>
 </section>
+<section id="keeping-the-scene-up-to-date">
+<h2>Keeping the scene up to date<a class="headerlink" href="#keeping-the-scene-up-to-date" title="Link to this heading">#</a></h2>
+<p>PyVista methods such as <code class="docutils literal notranslate"><span class="pre">add_mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">remove_actor</span></code> and camera changes
+re-render the scene themselves, and so does interacting with the mouse.
+Changing data in place does not: after <code class="docutils literal notranslate"><span class="pre">mesh.points[:]</span> <span class="pre">=</span> <span class="pre">new_points</span></code>, call
+<code class="docutils literal notranslate"><span class="pre">plotter.render()</span></code> to show the change.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">auto_update</span></code> argument adds a timer that re-renders the whole scene a
+given number of times per second whether or not anything changed, so in-place
+changes show up without calling <code class="docutils literal notranslate"><span class="pre">render()</span></code>. It defaults to <code class="docutils literal notranslate"><span class="pre">5.0</span></code> for
+<code class="docutils literal notranslate"><span class="pre">BackgroundPlotter</span></code>, which is meant for interactive scripting, and to
+<code class="docutils literal notranslate"><span class="pre">False</span></code> for <code class="docutils literal notranslate"><span class="pre">QtInteractor</span></code>, where your application controls when to
+render. Every timed render costs as much as any other render, and that cost
+grows with window size and scene complexity. With software OpenGL (such as
+Mesa llvmpipe, common in virtual machines and remote sessions) a timer can keep
+several CPU cores busy while the window is idle. If you see high idle CPU use,
+pass <code class="docutils literal notranslate"><span class="pre">auto_update=False</span></code> and call <code class="docutils literal notranslate"><span class="pre">render()</span></code> after your changes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plotter</span> <span class="o">=</span> <span class="n">BackgroundPlotter</span><span class="p">(</span><span class="n">auto_update</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">Sphere</span><span class="p">()</span>
+<span class="n">plotter</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+<span class="n">mesh</span><span class="o">.</span><span class="n">points</span> <span class="o">*=</span> <span class="mf">0.5</span>
+<span class="n">plotter</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 0.15: </span><code class="docutils literal notranslate"><span class="pre">QtInteractor</span></code> no longer re-renders on a timer by default
+(<code class="docutils literal notranslate"><span class="pre">auto_update</span></code> changed from <code class="docutils literal notranslate"><span class="pre">5.0</span></code> to <code class="docutils literal notranslate"><span class="pre">False</span></code>). Pass
+<code class="docutils literal notranslate"><span class="pre">auto_update=5.0</span></code> to restore the previous behavior.</p>
+</div>
+</section>
 <section id="using-different-qt-bindings">
 <h2>Using Different Qt bindings<a class="headerlink" href="#using-different-qt-bindings" title="Link to this heading">#</a></h2>
 <p>To use different Qt bindings you must first install them.
@@ -676,6 +705,7 @@ for more information.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#background-plotting">Background Plotting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multiple-plotters">Multiple Plotters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-pyvista-qtinteractor-application">Example PyVista QtInteractor application</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keeping-the-scene-up-to-date">Keeping the scene up to date</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#using-different-qt-bindings">Using Different Qt bindings</a></li>
 </ul>
   </nav></div>
