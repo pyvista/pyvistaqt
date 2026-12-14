@@ -151,6 +151,39 @@ sphere to an empty plotting window.
     PyVista QtInteractor in a Qt application
 
 
+Keeping the scene up to date
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+PyVista methods such as ``add_mesh``, ``remove_actor`` and camera changes
+re-render the scene themselves, and so does interacting with the mouse.
+Changing data in place does not: after ``mesh.points[:] = new_points``, call
+``plotter.render()`` to show the change.
+
+The ``auto_update`` argument adds a timer that re-renders the whole scene a
+given number of times per second whether or not anything changed, so in-place
+changes show up without calling ``render()``. It defaults to ``5.0`` for
+``BackgroundPlotter``, which is meant for interactive scripting, and to
+``False`` for ``QtInteractor``, where your application controls when to
+render. Every timed render costs as much as any other render, and that cost
+grows with window size and scene complexity. With software OpenGL (such as
+Mesa llvmpipe, common in virtual machines and remote sessions) a timer can keep
+several CPU cores busy while the window is idle. If you see high idle CPU use,
+pass ``auto_update=False`` and call ``render()`` after your changes:
+
+.. code:: python
+
+    plotter = BackgroundPlotter(auto_update=False)
+    mesh = pv.Sphere()
+    plotter.add_mesh(mesh)
+    mesh.points *= 0.5
+    plotter.render()
+
+.. versionchanged:: 0.15
+   ``QtInteractor`` no longer re-renders on a timer by default
+   (``auto_update`` changed from ``5.0`` to ``False``). Pass
+   ``auto_update=5.0`` to restore the previous behavior.
+
+
 Using Different Qt bindings
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
