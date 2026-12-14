@@ -401,25 +401,32 @@ def test_window_size(qtbot, plotting) -> None:  # noqa: ARG001
 @pytest.mark.parametrize("chrome", [True, False])
 def test_window_size_matches_screenshot(qtbot, plotting, chrome) -> None:  # noqa: ARG001
     """The rendered image has the requested ``window_size`` (see #64)."""
-    plotter = BackgroundPlotter(show=False, off_screen=False, window_size=(320, 240), toolbar=chrome, menu_bar=chrome, update_app_icon=False)
+    # Sizes stay well above the window's minimum width, which the toolbars and
+    # menu bar set and which varies with platform fonts.
+    plotter = BackgroundPlotter(show=False, off_screen=False, window_size=(400, 300), toolbar=chrome, menu_bar=chrome, update_app_icon=False)
     qtbot.addWidget(plotter.app_window)
     plotter.add_mesh(pyvista.Sphere())
-    assert plotter.screenshot(return_img=True).shape[:2] == (240, 320)
+
+    def shape(width: int, height: int) -> tuple[int, int]:
+        # screenshots are in device pixels
+        dpr = plotter.devicePixelRatioF()
+        return round(height * dpr), round(width * dpr)
+
+    assert plotter.window_size == (400, 300)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(400, 300)
     with wait_exposed(qtbot, plotter.app_window):
         plotter.app_window.show()
-    dpr = plotter.devicePixelRatioF()
-    assert plotter.window_size == (320, 240)
-    assert (plotter.width(), plotter.height()) == (320, 240)
-    want = (round(240 * dpr), round(320 * dpr))
-    assert plotter.screenshot(return_img=True).shape[:2] == want
-    assert (plotter.renderer.width, plotter.renderer.height) == (320, 240)
+    assert plotter.window_size == (400, 300)
+    assert (plotter.width(), plotter.height()) == (400, 300)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(400, 300)
+    assert (plotter.renderer.width, plotter.renderer.height) == (400, 300)
     # changing the size while shown, and screenshot(window_size=...)
-    plotter.window_size = (300, 200)
-    assert plotter.window_size == (300, 200)
-    assert plotter.screenshot(return_img=True).shape[:2] == (round(200 * dpr), round(300 * dpr))
-    img = plotter.screenshot(return_img=True, window_size=(200, 150))
-    assert img.shape[:2] == (150, 200)
-    assert plotter.window_size == (300, 200)
+    plotter.window_size = (360, 270)
+    assert plotter.window_size == (360, 270)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(360, 270)
+    img = plotter.screenshot(return_img=True, window_size=(320, 240))
+    assert img.shape[:2] == shape(320, 240)
+    assert plotter.window_size == (360, 270)
     plotter.close()
 
 
