@@ -380,14 +380,54 @@ def test_screenshot_unrealized(qtbot) -> None:
 
 
 def test_window_size(qtbot, plotting) -> None:  # noqa: ARG001
-    """``window_size`` accepts a list and follows the actual window size."""
+    """``window_size`` is the render area, accepts a list, and follows resizes."""
     plotter = BackgroundPlotter(show=False, off_screen=False, window_size=[500, 400])
     qtbot.addWidget(plotter.app_window)
     assert plotter.window_size == (500, 400)
-    plotter.app_window.resize(600, 450)
+    # the window is larger than the render area: menu bar, toolbars, margins
+    window = plotter.app_window
+    extra_w, extra_h = window.width() - 500, window.height() - 400
+    assert extra_w > 0
+    assert extra_h > 0
+    # resizing the (hidden) window changes the render area by the same amount
+    window.resize(600 + extra_w, 450 + extra_h)
     assert plotter.window_size == (600, 450)
     plotter.window_size = [550, 420]
     assert plotter.window_size == (550, 420)
+    assert (window.width(), window.height()) == (550 + extra_w, 420 + extra_h)
+    plotter.close()
+
+
+@pytest.mark.parametrize("chrome", [True, False])
+def test_window_size_matches_screenshot(qtbot, plotting, chrome) -> None:  # noqa: ARG001
+    """The rendered image has the requested ``window_size`` (see #64)."""
+    # Wide enough for the window's minimum width, which the toolbars and menu bar
+    # set and which varies with platform fonts, and short enough to fit on a small
+    # screen: macOS limits windows to it, and CI's scale factor of 2 halves it.
+    plotter = BackgroundPlotter(show=False, off_screen=False, window_size=(400, 200), toolbar=chrome, menu_bar=chrome, update_app_icon=False)
+    qtbot.addWidget(plotter.app_window)
+    plotter.add_mesh(pyvista.Sphere())
+
+    def shape(width: int, height: int) -> tuple[int, int]:
+        # screenshots are in device pixels
+        dpr = plotter.devicePixelRatioF()
+        return round(height * dpr), round(width * dpr)
+
+    assert plotter.window_size == (400, 200)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(400, 200)
+    with wait_exposed(qtbot, plotter.app_window):
+        plotter.app_window.show()
+    assert plotter.window_size == (400, 200)
+    assert (plotter.width(), plotter.height()) == (400, 200)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(400, 200)
+    assert (plotter.renderer.width, plotter.renderer.height) == (400, 200)
+    # changing the size while shown, and screenshot(window_size=...)
+    plotter.window_size = (360, 180)
+    assert plotter.window_size == (360, 180)
+    assert plotter.screenshot(return_img=True).shape[:2] == shape(360, 180)
+    img = plotter.screenshot(return_img=True, window_size=(320, 160))
+    assert img.shape[:2] == shape(320, 160)
+    assert plotter.window_size == (360, 180)
     plotter.close()
 
 
