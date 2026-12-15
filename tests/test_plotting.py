@@ -1388,9 +1388,8 @@ def test_qt_interactor(qtbot, plotting, ensure_closed) -> None:  # noqa: ARG001,
     render_timer = vtk_widget.render_timer  # QTimer
     renderer = vtk_widget.renderer  # vtkRenderer
 
-    # ensure that self.render is called by the timer
-    render_blocker = qtbot.wait_signals([render_timer.timeout], timeout=500)
-    render_blocker.wait()
+    # QtInteractor does not re-render on a timer by default (see #574)
+    assert not render_timer.isActive()
 
     window.add_sphere()
     assert np.any(window.vtk_widget.mesh.points)
@@ -1402,7 +1401,7 @@ def test_qt_interactor(qtbot, plotting, ensure_closed) -> None:  # noqa: ARG001,
 
     assert window.isVisible()
     assert interactor.isVisible()
-    assert render_timer.isActive()
+    assert not render_timer.isActive()
     assert not vtk_widget._closed  # noqa: SLF001
 
     # test enable/disable interactivity
@@ -1419,6 +1418,35 @@ def test_qt_interactor(qtbot, plotting, ensure_closed) -> None:  # noqa: ARG001,
 
     # check that BasePlotter.close() is called
     assert vtk_widget._closed  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    ("auto_update", "interval"),
+    [(None, None), (False, None), (0, None), (True, 1000), (5.0, 200)],
+)
+def test_qt_interactor_auto_update(qtbot, plotting, ensure_closed, auto_update, interval) -> None:  # noqa: ARG001
+    """QtInteractor's render timer is off by default and opt-in (see #574)."""
+    kwargs = {} if auto_update is None else {"auto_update": auto_update}
+    plotter = QtInteractor(off_screen=True, **kwargs)
+    qtbot.addWidget(plotter)
+    assert plotter.render_timer.isActive() is (interval is not None)
+    if interval is not None:
+        assert plotter.render_timer.interval() == interval
+        qtbot.wait_signals([plotter.render_timer.timeout], timeout=interval + 500).wait()
+    plotter.close()
+    assert not plotter.render_timer.isActive()
+
+
+@pytest.mark.parametrize(("auto_update", "interval"), [(None, 200), (False, None)])
+def test_background_plotter_auto_update(qtbot, plotting, ensure_closed, auto_update, interval) -> None:  # noqa: ARG001
+    """BackgroundPlotter keeps its 5 Hz render timer by default."""
+    kwargs = {} if auto_update is None else {"auto_update": auto_update}
+    plotter = BackgroundPlotter(show=False, off_screen=True, update_app_icon=False, **kwargs)
+    qtbot.addWidget(plotter.app_window)
+    assert plotter.render_timer.isActive() is (interval is not None)
+    if interval is not None:
+        assert plotter.render_timer.interval() == interval
+    plotter.close()
 
 
 def test_auto_render_skips_hidden_window(qtbot, plotting, ensure_closed) -> None:  # noqa: ARG001
