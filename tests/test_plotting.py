@@ -881,7 +881,11 @@ def test_render_fills_widget_at_fractional_scale(qtbot, plotting) -> None:  # no
     white = (255, 255, 255)
     for size in range(300, 308):  # covers a half pixel rounded down at x1.25 and x1.5
         plotter.window_size = (size, size)
+        # The window took the size, or the half pixels would go untested.
+        assert plotter.window_size == (size, size)
         image = QOpenGLWidget.grabFramebuffer(plotter)
+        # The cause, which the pixels below only show for a visible background.
+        assert tuple(plotter.render_window.GetSize()) == (image.width(), image.height())
         top = image.pixelColor(image.width() // 2, 0)
         right = image.pixelColor(image.width() - 1, image.height() // 2)
         assert (top.red(), top.green(), top.blue()) == white, f"black top row at {size} px"
