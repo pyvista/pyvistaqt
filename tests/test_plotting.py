@@ -867,6 +867,28 @@ def test_grab_after_render_renders(qtbot, qtlog, plotting) -> None:  # noqa: ARG
     plotter.close()
 
 
+def test_render_fills_widget_at_fractional_scale(qtbot, plotting) -> None:  # noqa: ARG001
+    """
+    The render covers the whole widget, up to its top row and right column.
+
+    At a fractional scale factor some widget sizes are a half device pixel,
+    which Qt rounds up for the widget's framebuffer. The render was rounded
+    half to even instead, one pixel short, leaving a black edge (#462). Only a
+    fractional scale (``QT_SCALE_FACTOR=1.5``) reaches the half pixels.
+    """
+    plotter = _shown_plotter(qtbot)
+    plotter.set_background("white")
+    white = (255, 255, 255)
+    for size in range(300, 308):  # covers a half pixel rounded down at x1.25 and x1.5
+        plotter.window_size = (size, size)
+        image = QOpenGLWidget.grabFramebuffer(plotter)
+        top = image.pixelColor(image.width() // 2, 0)
+        right = image.pixelColor(image.width() - 1, image.height() // 2)
+        assert (top.red(), top.green(), top.blue()) == white, f"black top row at {size} px"
+        assert (right.red(), right.green(), right.blue()) == white, f"black right column at {size} px"
+    plotter.close()
+
+
 def test_show_after_render_renders(qtbot, plotting) -> None:  # noqa: ARG001
     """
     Showing a hidden widget shows the scene as it is now.

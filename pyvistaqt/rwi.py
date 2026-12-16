@@ -311,6 +311,18 @@ def _get_event_pos(ev):
         return ev.x(), ev.y()
 
 
+def _device_size(width, height, dpr):
+    """
+    Return a widget size in device pixels, as Qt sizes the widget's framebuffer.
+
+    C++ parity (``QSize * dpr``): Qt rounds halves up where Python's ``round``
+    rounds them to even, which at a fractional scale left the render a pixel
+    short of the framebuffer, and its top row or right column black.
+    """
+    size = QSize(width, height) * dpr
+    return max(1, size.width()), max(1, size.height())
+
+
 class QVTKRenderWindowInteractor(QOpenGLWidget):
     """A ``QOpenGLWidget`` housing a ``vtkGenericOpenGLRenderWindow``."""
 
@@ -660,8 +672,7 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
         if rw is None:
             return
         dpr = self.devicePixelRatioF()
-        dw = max(1, round(w * dpr))
-        dh = max(1, round(h * dpr))
+        dw, dh = _device_size(w, h, dpr)
         iren = rw.GetInteractor()
         if iren is not None:
             iren.UpdateSize(dw, dh)
@@ -711,8 +722,7 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
         # Rendering may change the current context (progress events triggering
         # other widgets): restore the widget's context AND backing FBO binding.
         self.makeCurrent()
-        dpr = self.devicePixelRatioF()
-        rect = QRect(0, 0, max(1, round(self.width() * dpr)), max(1, round(self.height() * dpr)))
+        rect = QRect(0, 0, *_device_size(self.width(), self.height(), self.devicePixelRatioF()))
         self._blit(self.defaultFramebufferObject(), rect)
         st.Pop()
 

@@ -84,6 +84,7 @@ from .dialog import FileDialog
 from .dialog import ScaleAxesDialog
 from .editor import Editor
 from .rwi import QVTKRenderWindowInteractor
+from .rwi import _device_size
 from .utils import _check_type
 from .utils import _create_menu_bar
 from .utils import _declared_gl_backend
@@ -921,7 +922,7 @@ class BackgroundPlotter(QtInteractor):
             # Match resizeGL, which sizes VTK in device pixels.
             dpr = self.devicePixelRatioF()
             render_window = self.GetRenderWindow()
-            render_window.SetSize(*(max(1, round(s * dpr)) for s in (width, height)))
+            render_window.SetSize(*_device_size(width, height, dpr))
             render_window.SetDPI(round(72 * dpr))
 
     def _activate_layouts(self) -> None:
