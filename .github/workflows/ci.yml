@@ -26,11 +26,16 @@ jobs:
         qt: ["PySide6", "PyQt6", "PyQt5"]
         python-version: ["3.14"]
         os: ["ubuntu-latest"]
+        scale: [""] # a matrix key, so that an include with a scale adds a job
         include:
           - qt: "PySide6"
             python-version: "3.14"
             os: "macos-latest"
             scale: "2" # emulate a Retina display; the runners' screens are 1x
+          - qt: "PySide6"
+            python-version: "3.14"
+            os: "ubuntu-latest"
+            scale: "1.5" # fractional scaling, as Windows at 150%: half device pixels
     env:
       QT_SCALE_FACTOR: ${{ matrix.scale || '1' }}
     defaults:
