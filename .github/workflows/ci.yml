@@ -26,6 +26,7 @@ jobs:
         qt: ["PySide6", "PyQt6", "PyQt5"]
         python-version: ["3.14"]
         os: ["ubuntu-latest"]
+        scale: [""] # a matrix key, so that an include with a scale adds a job
         include:
           - qt: "PySide6"
             python-version: "3.14"
