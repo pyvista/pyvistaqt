@@ -373,6 +373,8 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
             QOpenGLWidget.__init__(self, parent, wflags)
         self.setUpdateBehavior(QOpenGLWidget.UpdateBehavior.NoPartialUpdate)
         self.setMouseTracking(True)  # get all mouse events
+        self._dpr = None  # device pixel ratio VTK was last sized for
+        self.resized.connect(self._sync_dpr)
         self.setFocusPolicy(Qt.FocusPolicy.WheelFocus)
         self.setSizePolicy(QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding))
 
@@ -666,12 +668,21 @@ class QVTKRenderWindowInteractor(QOpenGLWidget):
         self._remove_observers()
         self._forget_context()
 
+    def _sync_dpr(self):
+        # Qt recreates the framebuffer but skips resizeGL when only the device
+        # pixel ratio changes, as when the window moves to another screen. Any
+        # other time leave VTK's size alone: ``resized`` also fires when a
+        # never-shown widget is realized, where a size may have been requested.
+        if self._dpr is not None and self._dpr != self.devicePixelRatioF():
+            self.resizeGL(self.width(), self.height())
+
     def resizeGL(self, w, h):
         # QVTKRenderWindowAdapter::resize: VTK works in device pixels.
         rw = self._RenderWindow
         if rw is None:
             return
         dpr = self.devicePixelRatioF()
+        self._dpr = dpr
         dw, dh = _device_size(w, h, dpr)
         iren = rw.GetInteractor()
         if iren is not None:
