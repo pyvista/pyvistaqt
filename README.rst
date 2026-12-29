@@ -70,7 +70,8 @@ To install this package with ``conda`` run::
 
 You will need a suitable Qt binding (abstraction provided by ``qtpy``),
 so install PySide6 or PyQt6 using ``pip`` or ``conda`` as well.
-PyQt5 is end-of-life upstream, but is still tested in CI and should work.
+Qt5 is end-of-life upstream, so PyQt5 and PySide2 are not officially
+supported or tested, though they may still work.
 
 You can also visit `PyPI <https://pypi.org/project/pyvistaqt/>`_ or
 `GitHub <https://github.com/pyvista/pyvistaqt>`_ to download the source.
