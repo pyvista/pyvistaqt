@@ -379,6 +379,20 @@ def test_screenshot_unrealized(qtbot) -> None:
     plotter.close()
 
 
+def test_interactor_window_size_unrealized(qtbot) -> None:
+    """A never-shown ``QtInteractor`` renders at its requested ``window_size``."""
+    if _no_gl():
+        pytest.skip("Qt did not provide a GL context (macOS software GL)")
+    frame = QFrame()
+    qtbot.addWidget(frame)
+    layout = QVBoxLayout(frame)
+    plotter = QtInteractor(frame)
+    layout.addWidget(plotter)
+    plotter.window_size = (500, 400)
+    assert plotter.screenshot(return_img=True).shape[:2] == (400, 500)
+    plotter.close()
+
+
 def test_window_size(qtbot, plotting) -> None:  # noqa: ARG001
     """``window_size`` is the render area, accepts a list, and follows resizes."""
     plotter = BackgroundPlotter(show=False, off_screen=False, window_size=[500, 400])
@@ -826,11 +840,11 @@ def _composited(qtlog) -> bool:
     return not any("QOpenGLWidget is not supported" in rec.message for rec in qtlog.records)
 
 
-def _shown_plotter(qtbot) -> BackgroundPlotter:
+def _shown_plotter(qtbot, **kwargs) -> BackgroundPlotter:  # noqa: ANN003
     """Show a BackgroundPlotter and return it, skipping where there is no GL."""
     if _no_gl():
         pytest.skip("Qt did not provide a GL context (macOS software GL)")
-    plotter = BackgroundPlotter(off_screen=False, update_app_icon=False, auto_update=False, window_size=(300, 300))
+    plotter = BackgroundPlotter(off_screen=False, update_app_icon=False, auto_update=False, window_size=(300, 300), **kwargs)
     qtbot.addWidget(plotter.app_window)
     with wait_exposed(qtbot, plotter.app_window):
         plotter.app_window.show()
@@ -890,6 +904,31 @@ def test_render_fills_widget_at_fractional_scale(qtbot, plotting) -> None:  # no
         right = image.pixelColor(image.width() - 1, image.height() // 2)
         assert (top.red(), top.green(), top.blue()) == white, f"black top row at {size} px"
         assert (right.red(), right.green(), right.blue()) == white, f"black right column at {size} px"
+    plotter.close()
+
+
+def test_subplot_clicks_after_scale_change(qtbot, plotting, monkeypatch) -> None:  # noqa: ARG001
+    """
+    A click reaches the subplot under it after the device pixel ratio changes.
+
+    On a move to a screen with another scale factor, Qt recreates the widget's
+    framebuffer and emits ``resized``, but does not call ``resizeGL``. VTK kept
+    its old size while clicks used the new ratio, so they landed in the wrong
+    subplot or in none (#241). A test cannot switch screens, so this fakes the
+    new ratio and emits the signal.
+    """
+    plotter = _shown_plotter(qtbot, shape=(2, 2))
+    width, height = plotter.width(), plotter.height()
+    ratio = 2 * plotter.devicePixelRatioF()
+    monkeypatch.setattr(plotter, "devicePixelRatioF", lambda: ratio)
+    plotter.resized.emit()
+    assert tuple(plotter.render_window.GetSize()) == (round(width * ratio), round(height * ratio))
+    iren = plotter.iren.interactor
+    for row, col in np.ndindex(2, 2):
+        point = QPoint(width * (1 + 2 * col) // 4, height * (1 + 2 * row) // 4)
+        qtbot.mouseClick(plotter, QtCore.Qt.MouseButton.LeftButton, pos=point)
+        poked = iren.FindPokedRenderer(*iren.GetEventPosition())
+        assert poked is plotter.renderers[plotter.renderers.loc_to_index((row, col))], f"click on subplot {row, col}"
     plotter.close()
 
 
